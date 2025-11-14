@@ -1,0 +1,16 @@
+/node_modules
+/npm-debug.log*
+/yarn-debug.log*
+/yarn-error.log*
+/pnpm-debug.log*
+/lerna-debug.log*
+/dist
+/build
+/out
+/tmp
+.env
+.env.local
+.env.*.local
+.DS_Store
+.vscode/
+Thumbs.db
