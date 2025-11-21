@@ -1,15 +1,20 @@
-import express from "express";
+import dotenv from "dotenv"
+import app from "./app.js"
+import connectDB from "./database.js";
 
-const app = express()
-let port = 3001
+dotenv.config()
 
-//middleware
-app.use(express.json())
+const port = process.env.PORT || 8000;
 
-//routes
-app.get("/", (req,res) => {
-    res.send("youre on home route")
-})
-app.listen(port, () => {
-    console.log(`Server is running succesfully on port http://localhost:${port}`)
-})
+connectDB()
+    .then(() => {
+        app.listen(port, () => {
+            console.log(`listening on port ${port}`)
+        })
+    })
+    .catch((err) => {
+        console.error("MongoDB connection error : ", err)
+    })
+
+
+
