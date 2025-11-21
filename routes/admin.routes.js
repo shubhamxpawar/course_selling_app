@@ -1,5 +1,4 @@
-import e, { Router } from "express";
-import { JsonWebTokenError } from "jsonwebtoken";
+import { Router } from "express";
 import adminModel from "../models/admin.model.js";
 import { courseModel } from "../models/course.model.js"; 
 import { hash, compare } from "bcrypt";
@@ -10,7 +9,7 @@ const router = Router()
 router.route('/signup').post(async (req, res) => {
     const {email, password, firstName, lastName} = req.body
 
-    if (!firstName || !lastName || !password || !email) return res.status(400).send("Invalid name, email or password");
+    //if (!firstName || !lastName || !password || !email) return res.status(400).send("Invalid name, email or password");
 
     const admin = await adminModel.findOne({email : email});
     if(admin){
@@ -20,37 +19,37 @@ router.route('/signup').post(async (req, res) => {
 
     const hashedPassword = await hash(password, 10)
     
-    adminModel.insertOne({
+    adminModel.create({
         email : email,
         password : hashedPassword,
         firstName : firstName,
         lastName : lastName
     })
 
-    res.json({
+    return res.json({
         message : "admin created succesfully!"
     })
 })
 
 router.route('/login').post(async (req, res) => {
-    const {email, plainPassword} = req.body
+    const {email, password} = req.body
 
     const admin = await adminModel.findOne({email : email})
 
-    if(!admin) res.status(400).send({
+    if(!admin) return res.status(400).send({
         message : "admin not found!"
     })
 
-    const isValid = await compare(plainPassword, password)
+    const isValid = await compare(password, admin.password)
 
     if(isValid){
         console.log("Correct password!")
-        res.status(200).send({
+        return res.status(200).send({
             message : "admin has logged in!"
         })
     } else {
         console.log("incorrect password!")
-        res.status(401).send({
+        return res.status(401).send({
             message : "Incorrect password"
         })
     }
@@ -58,10 +57,12 @@ router.route('/login').post(async (req, res) => {
 
 router.route('/course')
     .post(async (req, res) => {
-        const adminId = req.adminId
+        console.log("course route hit")
+        console.log(req.body)
+        const adminId = req.body.adminId
         const {title, description, imageUrl, price} = req.body
 
-        const createdCourse = await courseModel.insertOne({
+        const createdCourse = await courseModel.create({
             title: title, 
             description: description, 
             imageUrl: imageUrl, 

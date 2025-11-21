@@ -1,7 +1,7 @@
 import { Router } from "express";
-import userModel from "../models/user.model";
-import { courseModel } from "../models/course.model";
-import { purchaseModel } from "../models/course.model";
+import userModel from "../models/user.model.js";
+import { courseModel } from "../models/course.model.js";
+import { purchaseModel } from "../models/course.model.js";
 
 const router = Router()
 

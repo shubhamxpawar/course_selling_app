@@ -1,4 +1,4 @@
-const mongoose = require("mongoose");
+import mongoose from "mongoose";
 
 const Schema = mongoose.Schema;
 
@@ -9,4 +9,4 @@ const adminSchema = new Schema({
     lastName: String,
 });
 
-export default adminModel = mongoose.model("admin", adminSchema);
+export default mongoose.model("admin", adminSchema);
