@@ -1,10 +1,12 @@
 import express from "express";
 import cors from "cors"
+import cookieParser from "cookie-parser";
 const app = express();
 
 //basic congfigs (middleware)
 app.use(express.json())
 app.use(express.urlencoded({extended : true}))
+app.use(cookieParser());
 
 //cors config
 app.use(cors({

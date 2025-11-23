@@ -2,7 +2,8 @@ import { Router } from "express";
 import adminModel from "../models/admin.model.js";
 import { courseModel } from "../models/course.model.js"; 
 import { hash, compare } from "bcrypt";
-
+import jwt from "jsonwebtoken";
+import auth from "../middlewares/auth.middleware.js";
 
 const router = Router()
 
@@ -44,8 +45,31 @@ router.route('/login').post(async (req, res) => {
 
     if(isValid){
         console.log("Correct password!")
+
+        //token generation part
+        const accessToken = jwt.sign({
+            userId : admin._id,
+            email : email
+        }, process.env.ACCESS_TOKEN_SECRET, { expiresIn: process.env.ACCESS_TOKEN_EXPIRY})
+
+        const refreshToken = jwt.sign({
+            userId : admin._id,
+            email : email
+        }, process.env.REFRESH_TOKEN_SECRET, { expiresIn: process.env.REFRESH_TOKEN_EXPIRY})
+
+        res.cookie("accessToken", accessToken, {
+            httpOnly: true,
+            secure: true
+        });
+
+        res.cookie("refreshToken", refreshToken, {
+            httpOnly: true,
+            secure: true
+        });
+
         return res.status(200).send({
-            message : "admin has logged in!"
+            message : "admin has logged in!",
+            admin
         })
     } else {
         console.log("incorrect password!")
@@ -56,10 +80,10 @@ router.route('/login').post(async (req, res) => {
 })
 
 router.route('/course')
-    .post(async (req, res) => {
+    .post(auth, async (req, res) => {
         console.log("course route hit")
         console.log(req.body)
-        const adminId = req.body.adminId
+        //const adminId = req.body.adminId
         const {title, description, imageUrl, price} = req.body
 
         const createdCourse = await courseModel.create({
@@ -67,7 +91,7 @@ router.route('/course')
             description: description, 
             imageUrl: imageUrl, 
             price: price, 
-            creatorId: adminId
+            creatorId: req.user.userId
         })
 
         res.json({
@@ -91,9 +115,12 @@ router.route('/course')
         })
     })
 
-router.route('/course/all').get(async (req, res) => {
-    const allCourses = await courseModel.find({})
-    res.json(allCourses)
+router.route('/course/all').get(auth, async (req, res) => {
+    const user = req.user
+    const allCourses = await courseModel.find({creatorId : user.userId}).lean()
+    console.log("all course for user - ", user.email)
+    console.table(allCourses)
+    return res.json(allCourses)
 })
 
 
