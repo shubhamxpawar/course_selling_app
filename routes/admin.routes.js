@@ -119,7 +119,9 @@ router.route('/course')
                 price
             },        
             { upsert: true, new: true }
-        );
+        )
+
+        if (!updatedCourse) return res.status(404).send("course not found")
 
         res.json({
             message: "course updated",
@@ -131,13 +133,15 @@ router.route('/course')
         const adminId = req.user.userId
         const courseId = req.body.courseId
 
-        const course = await courseModel.findById({_id : courseId})
+        const course = await courseModel.findById({_id : courseId}).lean()
+        if (!course) return res.status(404).send("course not found")
         if(course.creatorId !== adminId) return res.status(403).send("youre unauthorised")
         
         const deletedCourse = await courseModel.findByIdAndDelete({_id : courseId})
 
         const entries = await purchaseModel.find({ courseId })
         const userIds = entries.map(e => e.userId);
+        
         const deletedPurchasedCourses = await purchaseModel.deleteMany({courseId})
 
         if(entries.length === deletedPurchasedCourses.deletedCount){
