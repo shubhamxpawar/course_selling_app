@@ -3,6 +3,7 @@ import { hash, compare } from "bcrypt";
 import userModel from "../models/user.model.js";
 import { courseModel } from "../models/course.model.js";
 import { purchaseModel } from "../models/course.model.js";
+import jwt from "jsonwebtoken";
 import auth from "../middlewares/auth.middleware.js";
 
 const router = Router()
@@ -79,7 +80,7 @@ router.route('/login').post(async (req, res) => {
 })
 
 router.route('/purchases').get(auth, async (req, res) => {
-  const userId = req.userId;
+  const userId = req.user.userId;
 
   const purchasedCourses = await purchaseModel.find({ userId });
 

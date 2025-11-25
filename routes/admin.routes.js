@@ -1,6 +1,7 @@
 import { Router } from "express";
 import adminModel from "../models/admin.model.js";
-import { courseModel } from "../models/course.model.js"; 
+import { courseModel } from "../models/course.model.js";
+import { purchaseModel } from "../models/course.model.js"; 
 import { hash, compare } from "bcrypt";
 import jwt from "jsonwebtoken";
 import auth from "../middlewares/auth.middleware.js";
@@ -79,7 +80,9 @@ router.route('/login').post(async (req, res) => {
     }
 })
 
-router.route('/course')
+ //create or update courses
+
+router.route('/course') 
     .post(auth, async (req, res) => {
         console.log("course route hit")
         console.log(req.body)
@@ -100,24 +103,61 @@ router.route('/course')
         });
 
     })
-    .put(async (req, res) => {
-        const { title, ...rest } = req.body;
+    .put(auth, async (req, res) => {
+        const { title, description, imageUrl, price, courseId } = req.body;
+        const adminId = req.user.userId
 
         const updatedCourse = await courseModel.findOneAndUpdate(
-            { title : title },             
-            { $set: rest },        
+            { 
+                _id : courseId, 
+                creatorId : adminId 
+            },             
+            { 
+                title,
+                description,
+                imageUrl,
+                price
+            },        
             { upsert: true, new: true }
         );
 
         res.json({
-            message: "course created or updated",
+            message: "course updated",
             course: updatedCourse
         })
     })
+    .delete(auth, async (req, res) => {
 
-router.route('/course/all').get(auth, async (req, res) => {
-    const user = req.user
-    const allCourses = await courseModel.find({creatorId : user.userId}).lean()
+        const adminId = req.user.userId
+        const courseId = req.body.courseId
+
+        const course = await courseModel.findById({_id : courseId})
+        if(course.creatorId !== adminId) return res.status(403).send("youre unauthorised")
+        
+        const deletedCourse = await courseModel.findByIdAndDelete({_id : courseId})
+
+        const entries = await purchaseModel.find({ courseId })
+        const userIds = entries.map(e => e.userId);
+        const deletedPurchasedCourses = await purchaseModel.deleteMany({courseId})
+
+        if(entries.length === deletedPurchasedCourses.deletedCount){
+            return res.send({
+                message : "course sucessfully deleted",
+                course : deletedCourse,
+                users_with_course : userIds
+            })
+        } else {
+            console.log(entries)
+            console.log(deletedPurchasedCourses)
+            return res.send("there was some error deleting the course")
+        }
+    })
+
+//view all courses created by the admin
+
+router.route('/course/all').get(auth, async (req, res) => {  
+    const userId = req.user.userId
+    const allCourses = await courseModel.find({creatorId : userId}).lean()
     console.log("all course for user - ", user.email)
     console.table(allCourses)
     return res.json(allCourses)
